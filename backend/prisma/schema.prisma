@@ -1,0 +1,170 @@
+// Cannabis Traceability Database Schema
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Genetic strains registered by breeders
+model Genetic {
+  id              String   @id @default(uuid())
+  geneticId       String   @unique @map("genetic_id") // On-chain bytes32
+  breederAddress  String   @map("breeder_address")
+  name            String
+  status          GeneticStatus @default(PENDING)
+  countryCode     String   @map("country_code")
+  inaseCertHash   String?  @map("inase_cert_hash")
+  chemotype       Int      // 1, 2, or 3
+  txHash          String?  @map("tx_hash")
+  blockNumber     Int?     @map("block_number")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  batches         Batch[]
+
+  @@map("genetics")
+}
+
+enum GeneticStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// Batch tokens representing cannabis products
+model Batch {
+  id              String   @id @default(uuid())
+  batchId         Int      @unique @map("batch_id") // On-chain token ID
+  batchType       BatchType @map("batch_type")
+  geneticId       String   @map("genetic_id")
+  genetic         Genetic  @relation(fields: [geneticId], references: [geneticId])
+  metadataHash    String?  @map("metadata_hash")
+  creatorAddress  String   @map("creator_address")
+  amount          BigInt   // Amount in smallest units
+  parentBatchId   Int?     @map("parent_batch_id")
+  weightGrams     Float?   @map("weight_grams")
+  txHash          String?  @map("tx_hash")
+  blockNumber     Int?     @map("block_number")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  labTests        LabTest[]
+  certification   Certification?
+  dispensations   Dispensation[]
+
+  @@map("batches")
+}
+
+enum BatchType {
+  SEED
+  CLONE
+  CROP
+  HARVEST
+  INFLORESCENCE
+  EXTRACT_VHO
+  EXTRACT_RCO
+  EXTRACT_RESIN
+  CRUDE_OIL
+  DISTILLATE
+  ISOLATE
+  PRODUCT_MEDICINAL
+  PRODUCT_INDUSTRIAL
+}
+
+// Lab test results
+model LabTest {
+  id              String   @id @default(uuid())
+  testId          Int      @unique @map("test_id") // On-chain test ID
+  batchId         Int      @map("batch_id")
+  batch           Batch    @relation(fields: [batchId], references: [batchId])
+  labAddress      String   @map("lab_address")
+  reportHash      String   @map("report_hash")
+  thcTotal        Int      @map("thc_total") // THC × 10 (e.g., 250 = 25.0%)
+  cbdTotal        Int      @map("cbd_total") // CBD × 10
+  sampleIndex     Int      @map("sample_index") // 1, 2, or 3
+  sampleWeight    Int?     @map("sample_weight") // grams × 100
+  txHash          String?  @map("tx_hash")
+  blockNumber     Int?     @map("block_number")
+  testedAt        DateTime @default(now()) @map("tested_at")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@map("lab_tests")
+}
+
+// Batch certifications
+model Certification {
+  id              String   @id @default(uuid())
+  batchId         Int      @unique @map("batch_id")
+  batch           Batch    @relation(fields: [batchId], references: [batchId])
+  status          CertStatus
+  thcCertified    Int?     @map("thc_certified") // THC × 10
+  cbdCertified    Int?     @map("cbd_certified") // CBD × 10
+  testCount       Int      @map("test_count")
+  certifiedBy     String?  @map("certified_by")
+  notes           String?
+  txHash          String?  @map("tx_hash")
+  blockNumber     Int?     @map("block_number")
+  certifiedAt     DateTime @default(now()) @map("certified_at")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@map("certifications")
+}
+
+enum CertStatus {
+  NONE
+  PENDING
+  CERTIFIED
+  INCONSISTENT
+}
+
+// Medical prescriptions (privacy-preserving)
+model Prescription {
+  id                String   @id @default(uuid())
+  patientIdHash     String   @unique @map("patient_id_hash") // keccak256 hash
+  chemotypeAllowed  Int      @map("chemotype_allowed") // 1, 2, or 3
+  validFrom         DateTime @map("valid_from")
+  validUntil        DateTime @map("valid_until")
+  active            Boolean  @default(true)
+  issuedBy          String   @map("issued_by")
+  txHash            String?  @map("tx_hash")
+  blockNumber       Int?     @map("block_number")
+  issuedAt          DateTime @default(now()) @map("issued_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  dispensations     Dispensation[]
+
+  @@map("prescriptions")
+}
+
+// Dispensation records
+model Dispensation {
+  id              String   @id @default(uuid())
+  dispensationId  Int      @unique @map("dispensation_id") // On-chain ID
+  patientIdHash   String   @map("patient_id_hash")
+  prescription    Prescription @relation(fields: [patientIdHash], references: [patientIdHash])
+  batchId         Int      @map("batch_id")
+  batch           Batch    @relation(fields: [batchId], references: [batchId])
+  amount          BigInt
+  chemotype       Int
+  dispensedBy     String   @map("dispensed_by")
+  metadataHash    String?  @map("metadata_hash")
+  txHash          String?  @map("tx_hash")
+  blockNumber     Int?     @map("block_number")
+  dispensedAt     DateTime @default(now()) @map("dispensed_at")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@map("dispensations")
+}
+
+// Blockchain sync state
+model SyncState {
+  id              String   @id @default(uuid())
+  contractName    String   @unique @map("contract_name")
+  lastBlock       Int      @map("last_block")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("sync_state")
+}

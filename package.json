@@ -1,0 +1,30 @@
+{
+  "name": "nodoweed",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cannabis Traceability System - Seed to Sale MVP",
+  "workspaces": [
+    "contracts",
+    "backend",
+    "frontend",
+    "packages/*"
+  ],
+  "scripts": {
+    "contracts:compile": "npm run compile --workspace=contracts",
+    "contracts:test": "npm run test --workspace=contracts",
+    "contracts:deploy": "npm run deploy --workspace=contracts",
+    "backend:dev": "npm run dev --workspace=backend",
+    "backend:build": "npm run build --workspace=backend",
+    "frontend:dev": "npm run dev --workspace=frontend",
+    "frontend:build": "npm run build --workspace=frontend",
+    "db:migrate": "npm run migrate --workspace=backend",
+    "db:generate": "npm run generate --workspace=backend",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "author": "NoDoWeed ONG",
+  "license": "MIT"
+}

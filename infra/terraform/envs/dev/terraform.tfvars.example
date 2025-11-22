@@ -1,0 +1,17 @@
+# Development Environment Variables
+# Copy this file to terraform.tfvars and fill in values
+
+# Database password (required)
+db_password = "your-secure-password-here"
+
+# Backend Docker image
+backend_image = "nodoweed/backend:latest"
+
+# Contract addresses (fill after deployment to Avalanche Fuji)
+role_registry_address          = ""
+genetics_registry_address      = ""
+batch_token_address            = ""
+lab_test_registry_address      = ""
+certification_registry_address = ""
+prescription_registry_address  = ""
+ong_dispense_address           = ""
